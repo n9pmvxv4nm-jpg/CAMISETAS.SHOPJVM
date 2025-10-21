@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Menú Ligas, Equipos y Camisetas</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .liga { margin-bottom: 30px; }
+    .equipo { margin: 8px 0 8px 24px; }
+    .categoria { margin: 6px 0 6px 40px; }
+    .camiseta-item { margin-bottom: 5px; }
+    .equipo-nombre { cursor: pointer; color: #2060b7; }
+    .equipo-nombre:hover { text-decoration: underline; }
+    button { margin-left: 8px; }
+  </style>
+  <script>
+    // Guarda los equipos de cada liga
+    const ligas = {
+      espanola: [],
+      francesa: [],
+      inglesa: [],
+      portuguesa: [],
+      retro: []
+    };
+
+    // Muestra los equipos de una liga
+    function mostrarEquipos(liga) {
+      const equiposDiv = document.getElementById(`equipos-${liga}`);
+      equiposDiv.innerHTML = "";
+      ligas[liga].forEach((equipo, i) => {
+        const equipoDiv = document.createElement("div");
+        equipoDiv.className = "equipo";
+        // Nombre de equipo clickable
+        const nombre = document.createElement("span");
+        nombre.className = "equipo-nombre";
+        nombre.textContent = equipo;
+        nombre.onclick = () => mostrarCategorias(liga, i);
+        equipoDiv.appendChild(nombre);
+
+        // Botón eliminar equipo
+        const btnEliminar = document.createElement("button");
+        btnEliminar.textContent = "Eliminar equipo";
+        btnEliminar.onclick = () => {
+          ligas[liga].splice(i, 1);
+          mostrarEquipos(liga);
+          document.getElementById(`categorias-${liga}`).innerHTML = "";
+        };
+        equipoDiv.appendChild(btnEliminar);
+        equiposDiv.appendChild(equipoDiv);
+      });
+    }
+
+    // Agregar equipo a una liga
+    function agregarEquipo(liga) {
+      const input = document.getElementById(`input-equipo-${liga}`);
+      const nombre = input.value.trim();
+      if (nombre && !ligas[liga].includes(nombre)) {
+        ligas[liga].push(nombre);
+        mostrarEquipos(liga);
+        input.value = "";
+      }
+    }
+
+    // Muestra el menú Adultos/Niño y gestión camisetas para equipo
+    function mostrarCategorias(liga, equipoIndex) {
+      const equipo = ligas[liga][equipoIndex];
+      const catDiv = document.getElementById(`categorias-${liga}`);
+      catDiv.innerHTML = `<h4>Equipo: ${equipo}</h4>`;
+      ["adultos", "nino"].forEach(cat => {
+        // Un contenedor por categoría
+        const catContainer = document.createElement("div");
+        catContainer.className = "categoria";
+        catContainer.innerHTML = `<strong>${cat.charAt(0).toUpperCase() + cat.slice(1)}:</strong>
+          <input id="input-camiseta-${liga}-${equipoIndex}-${cat}" placeholder="Agregar camiseta" />
+          <button onclick="agregarCamiseta('${liga}', ${equipoIndex}, '${cat}')">Agregar camiseta</button>
+          <ul id="lista-camisetas-${liga}-${equipoIndex}-${cat}"></ul>`;
+        catDiv.appendChild(catContainer);
+      });
+      // Inicializa arrays de camisetas si no existen
+      if (!catDiv.dataset.inicializado) {
+        catDiv.dataset.inicializado = "true";
+      }
+      // Si hay camisetas guardadas, las muestra
+      if (!window.camisetas) window.camisetas = {};
+      if (!window.camisetas[liga]) window.camisetas[liga] = {};
+      if (!window.camisetas[liga][equipo]) window.camisetas[liga][equipo] = {adultos: [], nino: []};
+      ["adultos", "nino"].forEach(cat => mostrarCamisetas(liga, equipoIndex, cat));
+    }
+
+    // Agregar camiseta a equipo/categoría
+    function agregarCamiseta(liga, equipoIndex, cat) {
+      const equipo = ligas[liga][equipoIndex];
+      if (!window.camisetas) window.camisetas = {};
+      if (!window.camisetas[liga]) window.camisetas[liga] = {};
+      if (!window.camisetas[liga][equipo]) window.camisetas[liga][equipo] = {adultos: [], nino: []};
+      const inputId = `input-camiseta-${liga}-${equipoIndex}-${cat}`;
+      const value = document.getElementById(inputId).value.trim();
+      if (value) {
+        window.camisetas[liga][equipo][cat].push(value);
+        mostrarCamisetas(liga, equipoIndex, cat);
+        document.getElementById(inputId).value = "";
+      }
+    }
+
+    // Mostrar camisetas de equipo/categoría
+    function mostrarCamisetas(liga, equipoIndex, cat) {
+      const equipo = ligas[liga][equipoIndex];
+      const listaId = `lista-camisetas-${liga}-${equipoIndex}-${cat}`;
+      const lista = document.getElementById(listaId);
+      lista.innerHTML = "";
+      (window.camisetas[liga][equipo][cat] || []).forEach((camiseta, i) => {
+        const li = document.createElement("li");
+        li.className = "camiseta-item";
+        li.textContent = camiseta;
+        const btnEliminar = document.createElement("button");
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.onclick = () => {
+          window.camisetas[liga][equipo][cat].splice(i, 1);
+          mostrarCamisetas(liga, equipoIndex, cat);
+        };
+        li.appendChild(btnEliminar);
+        lista.appendChild(li);
+      });
+    }
+  </script>
+</head>
+<body>
+  <h2>Menú Ligas, Equipos y Camisetas</h2>
+
+  <!-- Repite para cada liga -->
+  <div class="liga">
+    <h3>Liga Española</h3>
+    <input id="input-equipo-espanola" placeholder="Agregar equipo" />
+    <button onclick="agregarEquipo('espanola')">Agregar equipo</button>
+    <div id="equipos-espanola"></div>
+    <div id="categorias-espanola"></div>
+  </div>
+
+  <div class="liga">
+    <h3>Liga Francesa</h3>
+    <input id="input-equipo-francesa" placeholder="Agregar equipo" />
+    <button onclick="agregarEquipo('francesa')">Agregar equipo</button>
+    <div id="equipos-francesa"></div>
+    <div id="categorias-francesa"></div>
+  </div>
+
+  <div class="liga">
+    <h3>Liga Inglesa</h3>
+    <input id="input-equipo-inglesa" placeholder="Agregar equipo" />
+    <button onclick="agregarEquipo('inglesa')">Agregar equipo</button>
+    <div id="equipos-inglesa"></div>
+    <div id="categorias-inglesa"></div>
+  </div>
+
+  <div class="liga">
+    <h3>Liga Portuguesa</h3>
+    <input id="input-equipo-portuguesa" placeholder="Agregar equipo" />
+    <button onclick="agregarEquipo('portuguesa')">Agregar equipo</button>
+    <div id="equipos-portuguesa"></div>
+    <div id="categorias-portuguesa"></div>
+  </div>
+
+  <div class="liga">
+    <h3>Retro</h3>
+    <input id="input-equipo-retro" placeholder="Agregar equipo" />
+    <button onclick="agregarEquipo('retro')">Agregar equipo</button>
+    <div id="equipos-retro"></div>
+    <div id="categorias-retro"></div>
+  </div>
+</body>
+</html>
